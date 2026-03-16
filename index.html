@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TypeForge — Keyboard Training</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #f5c542;
+    --accent2: #ff6b6b;
+    --correct: #4ade80;
+    --wrong: #ff6b6b;
+    --text: #e2e2f0;
+    --muted: #3a3a5a;
+    --cursor-col: #f5c542;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(245,197,66,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,197,66,0.025) 1px, transparent 1px);
+    background-size: 44px 44px; pointer-events: none; z-index: 0;
+  }
+  .glow-orb {
+    position: fixed; width: 700px; height: 700px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,197,66,0.055) 0%, transparent 70%);
+    top: -250px; left: 50%; transform: translateX(-50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .container {
+    position: relative; z-index: 1; width: 100%; max-width: 900px;
+    padding: 0 28px; display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 26px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.55rem; letter-spacing: -0.02em; color: var(--accent); }
+  .logo span { color: var(--text); }
+
+  .mode-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
+  .mode-tab {
+    padding: 6px 16px; border: none; background: transparent; color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 0.74rem; cursor: pointer;
+    border-radius: 5px; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .mode-tab:hover { color: var(--text); }
+  .mode-tab.active { background: var(--accent); color: var(--bg); font-weight: 700; }
+
+  /* ── Stats ── */
+  .stats-bar { width: 100%; display: flex; gap: 14px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 20px; text-align: center; min-width: 92px; transition: border-color 0.3s;
+  }
+  .stat-card.highlight { border-color: var(--accent); }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 1.85rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 0.59rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 4px; }
+
+  /* Timer ring */
+  .timer-wrapper { position: relative; width: 52px; height: 52px; margin: 0 auto -6px; }
+  .timer-svg { transform: rotate(-90deg); }
+  .timer-circle-bg { fill: none; stroke: var(--border); stroke-width: 3; }
+  .timer-circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 138; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+  .timer-circle.urgent { stroke: var(--accent2); }
+  .timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 0.88rem; font-weight: 800; color: var(--accent); transition: color 0.3s; }
+
+  /* Quote */
+  .quote-bar {
+    width: 100%; background: linear-gradient(90deg, rgba(245,197,66,0.07), transparent);
+    border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    padding: 10px 18px; margin-bottom: 16px;
+    font-size: 0.77rem; color: #9a8040; font-style: italic;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  /* Diff */
+  .diff-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
+  .diff-btn { padding: 5px 15px; border: 1px solid var(--border); border-radius: 20px; background: transparent; color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.69rem; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.08em; }
+  .diff-btn:hover { color: var(--text); border-color: #555; }
+  .diff-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
+
+  /* Streak */
+  .streak-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.69rem; color: var(--muted); }
+  .streak-indicator { display: flex; gap: 4px; }
+  .streak-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); transition: background 0.22s, transform 0.18s; }
+  .streak-dot.lit { background: var(--accent); transform: scale(1.3); }
+
+  /* ══ WORD DISPLAY — the typing area ══ */
+  .word-display {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 36px 28px;
+    margin-bottom: 16px;
+    position: relative;
+    cursor: text;
+    user-select: none;
+    /* Fixed 3-line window */
+    overflow: hidden;
+    min-height: 116px;
+    transition: border-color 0.25s;
+  }
+  .word-display:focus-within { border-color: rgba(245,197,66,0.35); }
+  .word-display::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(245,197,66,0.03) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  /* fade mask at bottom */
+  .word-display::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 38px;
+    background: linear-gradient(transparent, var(--surface));
+    pointer-events: none; z-index: 3;
+  }
+
+  /* Click-to-focus hint */
+  .focus-hint {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase; z-index: 10; background: rgba(10,10,15,0.6);
+    border-radius: 16px; backdrop-filter: blur(2px);
+    transition: opacity 0.2s; pointer-events: none; opacity: 0;
+  }
+  .word-display.unfocused .focus-hint { opacity: 1; pointer-events: all; cursor: text; }
+
+  #word-container {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    line-height: 1; position: relative; z-index: 1;
+    /* We'll scroll this div vertically to show 3 lines */
+    overflow: hidden;
+  }
+
+  .word { display: inline-flex; align-items: baseline; position: relative; }
+  .word.done-correct { opacity: 0.38; }
+  .word.done-wrong   { opacity: 0.52; }
+
+  /* Letter styles */
+  .letter {
+    font-size: 1.45rem;
+    line-height: 1.9;
+    color: var(--muted);
+    position: relative;
+    transition: color 0.05s;
+  }
+  .letter.correct { color: var(--correct); }
+  .letter.wrong   { color: var(--wrong); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+  /* Blinking cursor BEFORE the letter it sits on */
+  .letter.cursor::before {
+    content: '';
+    position: absolute;
+    left: -1px; top: 18%; bottom: 18%;
+    width: 2px;
+    background: var(--cursor-col);
+    border-radius: 2px;
+    animation: blink 0.9s ease-in-out infinite;
+  }
+  /* Cursor after last letter of word */
+  .cursor-after::after {
+    content: '';
+    position: absolute;
+    right: -3px; top: 18%; bottom: 18%;
+    width: 2px;
+    background: var(--cursor-col);
+    border-radius: 2px;
+    animation: blink 0.9s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Hidden real input — captures keystrokes, positioned over the display */
+  #hidden-input {
+    position: absolute;
+    opacity: 0; pointer-events: none;
+    width: 1px; height: 1px;
+    top: 0; left: 0;
+  }
+
+  /* Progress */
+  .progress-bar-wrap { width: 100%; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 16px; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #ffd060); border-radius: 2px; transition: width 0.3s ease; width: 0%; }
+
+  /* Actions */
+  .actions { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .btn { padding: 9px 24px; border: none; border-radius: 8px; font-family: 'Space Mono', monospace; font-size: 0.77rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.1em; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: var(--bg); font-weight: 700; }
+  .btn-primary:hover { background: #ffd060; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: #555; }
+  .btn-ghost.active-time { color: var(--accent); border-color: var(--accent); }
+
+  /* Tips */
+  .tips { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 40px; }
+  .tip { display: flex; align-items: center; gap: 8px; font-size: 0.67rem; color: var(--muted); }
+  .tip kbd { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-family: 'Space Mono', monospace; font-size: 0.67rem; color: #888; }
+
+  /* ── Results overlay ── */
+  .results-overlay { display: none; position: fixed; inset: 0; background: rgba(8,8,12,0.94); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+  .results-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:scale(0.97)} to{opacity:1;transform:scale(1)} }
+
+  .results-card { background: var(--surface); border: 1px solid var(--accent); border-radius: 20px; padding: 42px 50px; text-align: center; max-width: 460px; width: 92%; box-shadow: 0 0 100px rgba(245,197,66,0.12); }
+  .results-title { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 6px; }
+  .results-wpm { font-family: 'Syne', sans-serif; font-size: 5.8rem; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 2px; }
+  .results-wpm-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 6px; }
+  .results-raw { font-size: 0.73rem; color: var(--muted); margin-bottom: 4px; }
+  .results-raw span { color: var(--text); }
+  .result-msg { font-size: 0.82rem; color: var(--accent); font-style: italic; margin: 14px 0 22px; min-height: 22px; }
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 22px; }
+  .result-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 13px; }
+  .result-item-val { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--text); }
+  .result-item-val.green { color: var(--correct); }
+  .result-item-val.red { color: var(--wrong); }
+  .result-item-label { font-size: 0.59rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+
+  @media (max-width: 600px) {
+    .stats-bar { gap: 8px; }
+    .stat-card { padding: 9px 11px; min-width: 76px; }
+    .stat-value { font-size: 1.5rem; }
+    .word-display { padding: 20px 18px 16px; }
+    .letter { font-size: 1.18rem; }
+    .results-card { padding: 28px 18px; }
+    .results-wpm { font-size: 3.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="glow-orb"></div>
+<div class="container">
+
+  <header>
+    <div class="logo">Type<span>Forge</span></div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode('words')">Words</button>
+      <button class="mode-tab" onclick="setMode('sentences')">Sentences</button>
+      <button class="mode-tab" onclick="setMode('numbers')">Numbers</button>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card highlight">
+      <div class="timer-wrapper">
+        <svg class="timer-svg" width="52" height="52" viewBox="0 0 52 52">
+          <circle class="timer-circle-bg" cx="26" cy="26" r="22"/>
+          <circle class="timer-circle" id="timer-ring" cx="26" cy="26" r="22"/>
+        </svg>
+        <div class="timer-text" id="timer-display">30</div>
+      </div>
+      <div class="stat-label">Seconds</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="wpm-display">—</div>
+      <div class="stat-label">WPM (net)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="raw-display">—</div>
+      <div class="stat-label">Raw WPM</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="acc-display">—</div>
+      <div class="stat-label">Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="streak-display">0</div>
+      <div class="stat-label">Streak</div>
+    </div>
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-bar" id="quote-bar">💡 Every keystroke is a step forward. Begin when you are ready.</div>
+
+  <!-- Difficulty -->
+  <div class="diff-row">
+    <button class="diff-btn active" onclick="setDiff('easy')">Easy</button>
+    <button class="diff-btn" onclick="setDiff('medium')">Medium</button>
+    <button class="diff-btn" onclick="setDiff('hard')">Hard</button>
+  </div>
+
+  <!-- Streak -->
+  <div class="streak-bar">
+    <span>Word streak</span>
+    <div class="streak-indicator" id="streak-dots"></div>
+  </div>
+
+  <!-- ══ Word display — the typing surface ══ -->
+  <div class="word-display unfocused" id="word-display" onclick="focusInput()">
+    <div class="focus-hint">Click here or press any key to start</div>
+    <!-- Hidden real input -->
+    <input id="hidden-input" type="text"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      tabindex="0" aria-label="Type here"/>
+    <div id="word-container"></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="restartTest()">↺ Restart</button>
+    <button class="btn btn-ghost active-time" id="btn-30" onclick="setTime(30)">30s</button>
+    <button class="btn btn-ghost" id="btn-60" onclick="setTime(60)">60s</button>
+    <button class="btn btn-ghost" id="btn-120" onclick="setTime(120)">120s</button>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips">
+    <div class="tip"><kbd>Tab</kbd> restart</div>
+    <div class="tip"><kbd>Space</kbd> next word</div>
+    <div class="tip"><kbd>Backspace</kbd> correct</div>
+    <div class="tip"><kbd>Esc</kbd> cancel</div>
+  </div>
+</div>
+
+<!-- Results overlay -->
+<div class="results-overlay" id="results-overlay">
+  <div class="results-card">
+    <div class="results-title">Test Complete</div>
+    <div class="results-wpm" id="res-wpm">0</div>
+    <div class="results-wpm-label">Net WPM</div>
+    <div class="results-raw">Raw WPM: <span id="res-raw">0</span> &nbsp;·&nbsp; Wrong words: <span id="res-errs-inline">0</span></div>
+    <div class="result-msg" id="res-msg"></div>
+    <div class="results-grid">
+      <div class="result-item"><div class="result-item-val green" id="res-acc">0%</div><div class="result-item-label">Accuracy</div></div>
+      <div class="result-item"><div class="result-item-val" id="res-correct">0</div><div class="result-item-label">Correct Words</div></div>
+      <div class="result-item"><div class="result-item-val red" id="res-errors">0</div><div class="result-item-label">Wrong Words</div></div>
+      <div class="result-item"><div class="result-item-val" id="res-streak">0</div><div class="result-item-label">Best Streak</div></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;font-size:0.85rem" onclick="closeResults()">↺ Try Again</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONTENT BANKS — motivational
+// ═══════════════════════════════════════════════════════════════
+const BANKS = {
+  easy: {
+    words: [
+      "rise","bold","grow","push","goal","win","hope","try","dare","move",
+      "grit","work","dream","faith","keep","flow","calm","best","free","real",
+      "fire","lift","soar","hard","earn","know","true","act","will","can",
+      "build","lead","mind","soul","love","pure","kind","give","help","find",
+      "now","next","stay","form","light","peak","deep","fast","strong","focus",
+      "brave","proud","great","shine","climb","reach","trust","spark","forge","power"
+    ],
+    sentences: [
+      "believe in yourself and you are halfway there",
+      "great things never come from comfort zones",
+      "push yourself because no one else will do it for you",
+      "success is the sum of small efforts repeated daily",
+      "your only limit is your mind so dream big",
+      "fall seven times stand up eight times every time",
+      "the secret of getting ahead is simply getting started",
+      "every expert was once a beginner who refused to quit",
+      "hard work beats talent when talent does not work hard",
+      "you are stronger than you think so keep going forward",
+      "progress not perfection is the real goal every single day",
+      "a little progress each day adds up to big results",
+      "do not stop when you are tired stop when you are done",
+      "small steps forward are still steps forward so keep moving",
+      "the best time to start was yesterday the second best time is now"
+    ],
+    numbers: [
+      "one two three four five six seven eight nine ten",
+      "first second third fourth fifth sixth seventh eighth ninth tenth",
+      "one hundred one thousand one million one billion one trillion",
+      "double triple quadruple quintuple times your effort every day"
+    ]
+  },
+  medium: {
+    words: [
+      "persist","courage","focused","achieve","passion","inspire","believe","conquer",
+      "mindset","devoted","forward","clarity","purpose","advance","succeed","resolve",
+      "patient","fearless","balance","capable","endure","triumph","worthy","growth",
+      "commit","driven","diligent","grateful","tenacity","wisdom","confidence","effort",
+      "resilient","ambitious","consistent","champion","dedicated","deliberate","empowered",
+      "excellence","faithful","momentum","optimistic","potential","relentless","vigilant",
+      "unstoppable","limitless","intentional","purposeful","courageous","disciplined"
+    ],
+    sentences: [
+      "consistency is more important than occasional brilliance in the long run",
+      "the people who think they can change the world are the ones who actually do",
+      "success is not final failure is not fatal it is the courage to continue that counts",
+      "you do not have to be great to start but you must start to become great",
+      "every morning you have two choices sleep with your dreams or wake up and chase them",
+      "the difference between ordinary and extraordinary is that little extra effort every day",
+      "do not watch the clock do what it does and keep moving forward without stopping",
+      "strength does not come from what you can do it comes from overcoming what you thought you could not",
+      "champions keep playing until they get it right and then they keep practicing even more",
+      "your future self is watching you right now through memories so make every moment count",
+      "it always seems impossible until it is done so never give up on your vision and goals",
+      "the harder you work for something the greater you will feel when you finally achieve it"
+    ],
+    numbers: [
+      "achieve one hundred percent accuracy every single day without exception",
+      "type fifty words per minute then sixty then seventy then eighty then ninety",
+      "practice for thirty minutes every day for thirty days and watch yourself transform",
+      "the first ten thousand hours of deliberate practice build the foundation of mastery"
+    ]
+  },
+  hard: {
+    words: [
+      "indomitable","perseverance","unyielding","extraordinary","transformation","determination",
+      "invincibility","breakthrough","unconquerable","revolutionary","accomplishment","wholeheartedly",
+      "magnificently","championship","perfectionism","unbreakable","visualization","transcendence",
+      "enlightenment","perseveringly","conscientiously","triumphantly","unstoppability",
+      "comprehensively","relentlessness","self-mastery","purposefulness","accountability",
+      "thoughtfulness","self-discipline","groundbreaking","transformational","courageousness",
+      "inspirationally","incomparable","irreplaceable","multidimensional","breathtakingly"
+    ],
+    sentences: [
+      "the defining characteristic of people who accomplish extraordinary things is their unwillingness to accept mediocrity as their permanent state of being",
+      "psychological research consistently demonstrates that deliberate focused practice with immediate feedback leads to mastery far more reliably than innate talent ever could",
+      "champions are not made in the comfort zone they are forged through relentless repetition disciplined sacrifice and an unshakeable belief in their own limitless potential",
+      "your willingness to wrestle with your demons will cause your angels to sing and the universe will always conspire to reward genuine courageous effort wholeheartedly given",
+      "the extraordinary life you desire is built one disciplined decision at a time and each correct choice compounds exponentially toward your ultimate magnificent transformation"
+    ],
+    numbers: [
+      "extraordinary achievement requires one hundred percent commitment one thousand percent effort and ten thousand hours of deliberate purposeful practice toward mastery",
+      "the compounding effect of consistent daily improvement means improving by one percent every day results in becoming thirty seven times better over one full year"
+    ]
+  }
+};
+
+const QUOTES = [
+  { text: "Every keystroke is a step forward. Begin when you are ready.", icon: "💡" },
+  { text: "Speed follows accuracy. Type right first, then type fast.", icon: "🎯" },
+  { text: "Champions are made through repetition, not talent alone.", icon: "🏆" },
+  { text: "Fingers that hesitate belong to minds that doubt. Trust yourself.", icon: "⚡" },
+  { text: "Each correct word is a small victory worth celebrating.", icon: "✨" },
+  { text: "Your fingers know more than you think. Let muscle memory lead.", icon: "🔥" },
+  { text: "Slow is smooth, smooth is fast. Breathe and flow.", icon: "🌊" },
+  { text: "The keyboard is your instrument. Practice makes music.", icon: "🎵" },
+  { text: "Focus beats talent when talent doesn't focus.", icon: "🧠" },
+  { text: "Every mistake is data. Learn from it and accelerate.", icon: "📈" },
+  { text: "You are building a skill that will serve you for life.", icon: "💪" },
+  { text: "Consistency over intensity. Show up and type every day.", icon: "🗓️" },
+  { text: "The master has failed more times than the beginner has tried.", icon: "🌟" },
+  { text: "Your only competition is yesterday's version of you.", icon: "🚀" },
+  { text: "One hour of focused practice beats ten hours of distraction.", icon: "⏱️" }
+];
+
+const RESULT_MESSAGES = [
+  { min: 0,   msg: "Great start! Consistency will carry you there. Keep typing every day! 🌱" },
+  { min: 20,  msg: "Building real momentum! Stay focused and trust the process. 💪" },
+  { min: 35,  msg: "Solid effort! You are developing a skill that will serve you forever. 🔥" },
+  { min: 50,  msg: "Impressive! You are above average — keep climbing higher. ⭐" },
+  { min: 65,  msg: "Excellent! You type with genuine speed and confidence. 🚀" },
+  { min: 80,  msg: "Outstanding! You have entered elite typing territory. 🏆" },
+  { min: 100, msg: "Legendary speed! You are a true keyboard master. ⚡👑" }
+];
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let mode = 'words', difficulty = 'easy', totalTime = 30;
+let timerInterval = null, started = false, finished = false;
+let startTimestamp = null;
+
+let words = [], wordIndex = 0;
+let currentTyped = '';        // what's typed for current word so far
+let totalCharsTyped = 0;
+let correctCharsTyped = 0;
+let correctWords = 0, wrongWords = 0;
+let currentStreak = 0, bestStreak = 0;
+
+const CIRCUMFERENCE = 2 * Math.PI * 22;
+const MAX_DOTS = 10;
+
+// DOM
+const hiddenInput   = document.getElementById('hidden-input');
+const wordContainer = document.getElementById('word-container');
+const wordDisplay   = document.getElementById('word-display');
+const wpmDisplay    = document.getElementById('wpm-display');
+const rawDisplay    = document.getElementById('raw-display');
+const accDisplay    = document.getElementById('acc-display');
+const streakDisplay = document.getElementById('streak-display');
+const streakDots    = document.getElementById('streak-dots');
+const progressFill  = document.getElementById('progress-fill');
+const timerDisplay  = document.getElementById('timer-display');
+const timerRing     = document.getElementById('timer-ring');
+const quoteBar      = document.getElementById('quote-bar');
+
+// ── Focus management ──────────────────────────────────────────
+function focusInput() {
+  hiddenInput.focus();
+  wordDisplay.classList.remove('unfocused');
+}
+
+hiddenInput.addEventListener('focus', () => wordDisplay.classList.remove('unfocused'));
+hiddenInput.addEventListener('blur',  () => { if (!finished) wordDisplay.classList.add('unfocused'); });
+
+// Capture ANY key on the page to auto-focus
+document.addEventListener('keydown', e => {
+  if (document.activeElement !== hiddenInput && !finished) {
+    if (e.key.length === 1 || e.key === 'Backspace') focusInput();
+  }
+});
+
+// ── Init ──────────────────────────────────────────────────────
+function init() {
+  clearInterval(timerInterval);
+  started = false; finished = false; startTimestamp = null;
+  wordIndex = 0; currentTyped = '';
+  totalCharsTyped = 0; correctCharsTyped = 0;
+  correctWords = 0; wrongWords = 0;
+  currentStreak = 0; bestStreak = 0;
+
+  hiddenInput.value = '';
+  wpmDisplay.textContent = '—';
+  rawDisplay.textContent = '—';
+  accDisplay.textContent = '—';
+  streakDisplay.textContent = '0';
+  progressFill.style.width = '0%';
+
+  updateTimerDisplay(totalTime);
+  updateTimeBtns();
+  generateWords();
+  renderWords();
+  buildStreakDots();
+  rotateQuote();
+
+  wordDisplay.classList.add('unfocused');
+  setTimeout(focusInput, 60);
+}
+
+function generateWords() {
+  const bank = BANKS[difficulty];
+  words = [];
+
+  if (mode === 'words') {
+    // Pick 90 random single words
+    const pool = bank.words;
+    for (let i = 0; i < 90; i++)
+      words.push(pool[Math.floor(Math.random() * pool.length)]);
+
+  } else {
+    // Sentences & numbers: pick several sentences/phrases and split
+    // each one into individual words so they display spaced correctly
+    const pool = mode === 'sentences' ? bank.sentences : bank.numbers;
+    // Shuffle pool and take enough sentences to fill the screen
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const picked = [];
+    while (picked.length < 6) {
+      for (const s of shuffled) {
+        picked.push(s);
+        if (picked.length >= 6) break;
+      }
+    }
+    // Split each sentence into words and flatten
+    for (const sentence of picked) {
+      const sentWords = sentence.trim().split(/\s+/);
+      words.push(...sentWords);
+    }
+  }
+}
+
+function renderWords() {
+  wordContainer.innerHTML = '';
+  words.forEach((word, wi) => {
+    const wEl = document.createElement('span');
+    wEl.className = 'word'; wEl.id = `word-${wi}`;
+    word.split('').forEach((ch, li) => {
+      const lEl = document.createElement('span');
+      lEl.className = 'letter'; lEl.id = `l-${wi}-${li}`;
+      lEl.textContent = ch;
+      wEl.appendChild(lEl);
+    });
+    wordContainer.appendChild(wEl);
+  });
+  setCursor(0, 0);
+}
+
+// ── Cursor ────────────────────────────────────────────────────
+function setCursor(wi, li) {
+  // Remove all cursor classes
+  document.querySelectorAll('.cursor, .cursor-after').forEach(el => {
+    el.classList.remove('cursor', 'cursor-after');
+  });
+  if (!words[wi]) return;
+  const word = words[wi];
+  if (li < word.length) {
+    document.getElementById(`l-${wi}-${li}`)?.classList.add('cursor');
+  } else {
+    // Cursor sits after the last letter
+    const lastEl = document.getElementById(`l-${wi}-${word.length - 1}`);
+    if (lastEl) lastEl.classList.add('cursor-after');
+  }
+}
+
+// ── Keyboard handler — direct key-by-key logic ────────────────
+hiddenInput.addEventListener('keydown', handleKey);
+
+function handleKey(e) {
+  if (finished) return;
+
+  if (e.key === 'Tab')    { e.preventDefault(); restartTest(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); restartTest(); return; }
+
+  // Start timer on first meaningful key
+  if (!started && e.key.length === 1) {
+    started = true;
+    startTimestamp = performance.now();
+    startCountdown();
+    wordDisplay.classList.remove('unfocused');
+  }
+
+  const word = words[wordIndex];
+  if (!word) return;
+
+  // ── Space → commit word ───────────────────────────────────
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (currentTyped.length === 0) return; // don't commit empty
+    // Space itself counts as a keystroke
+    totalCharsTyped++;
+    if (currentTyped === word) correctCharsTyped++;
+    commitWord();
+    return;
+  }
+
+  // ── Backspace ─────────────────────────────────────────────
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    if (currentTyped.length === 0) return;
+    // Un-color the last letter
+    const li = currentTyped.length - 1;
+    if (li < word.length) {
+      document.getElementById(`l-${wordIndex}-${li}`).className = 'letter';
+    }
+    currentTyped = currentTyped.slice(0, -1);
+    setCursor(wordIndex, currentTyped.length);
+    return;
+  }
+
+  // ── Regular character ─────────────────────────────────────
+  if (e.key.length !== 1) return; // ignore shift, ctrl, etc.
+
+  const li = currentTyped.length;
+  const expected = li < word.length ? word[li] : null;
+  const isCorrect = e.key === expected;
+
+  // Count this keystroke
+  totalCharsTyped++;
+  if (isCorrect) correctCharsTyped++;
+
+  // Color the letter
+  if (li < word.length) {
+    const lEl = document.getElementById(`l-${wordIndex}-${li}`);
+    if (lEl) lEl.className = isCorrect ? 'letter correct' : 'letter wrong';
+  }
+  // Extra chars beyond word length — show as red on last letter boundary
+  // (no extra letter spawning, but we still count the keystroke)
+
+  currentTyped += e.key;
+  const newLi = Math.min(currentTyped.length, word.length);
+  setCursor(wordIndex, newLi);
+  updateLiveStats();
+
+  // Prevent hidden input from accumulating (keep it clean)
+  hiddenInput.value = '';
+}
+
+// ── Commit word ───────────────────────────────────────────────
+function commitWord() {
+  const word = words[wordIndex];
+  const isCorrect = currentTyped === word;
+
+  // Final color pass for any untyped letters (mark wrong if shorter)
+  word.split('').forEach((ch, li) => {
+    const el = document.getElementById(`l-${wordIndex}-${li}`);
+    if (!el) return;
+    if (li >= currentTyped.length) el.className = 'letter wrong'; // didn't type it
+  });
+
+  if (isCorrect) {
+    correctWords++;
+    currentStreak++;
+    if (currentStreak > bestStreak) bestStreak = currentStreak;
+    document.getElementById(`word-${wordIndex}`)?.classList.add('done-correct');
+  } else {
+    wrongWords++;
+    currentStreak = 0;
+    document.getElementById(`word-${wordIndex}`)?.classList.add('done-wrong');
+  }
+
+  streakDisplay.textContent = currentStreak;
+  updateStreakDots();
+  currentTyped = '';
+  wordIndex++;
+
+  if (wordIndex < words.length) {
+    setCursor(wordIndex, 0);
+    scrollToCurrentWord();
+  }
+  updateLiveStats();
+  updateProgress();
+  hiddenInput.value = '';
+}
+
+// ── Scroll so current word is always in view ──────────────────
+function scrollToCurrentWord() {
+  const el = document.getElementById(`word-${wordIndex}`);
+  const container = wordContainer;
+  if (!el || !container) return;
+  // Shift the word container up so the current line is visible
+  const elTop = el.offsetTop;
+  const lineH = el.offsetHeight + 8; // approx line + gap
+  // Keep current word within first 2 lines
+  if (elTop > lineH * 1.6) {
+    container.style.transform = `translateY(-${elTop - lineH * 0.3}px)`;
+  }
+}
+
+// ── WPM (industry-standard character-based) ───────────────────
+function getElapsedMinutes() {
+  if (!startTimestamp) return 0;
+  return (performance.now() - startTimestamp) / 60000;
+}
+
+function calcWPM() {
+  const mins = getElapsedMinutes();
+  if (mins < 0.001) return { net: 0, raw: 0, acc: 100 };
+  const rawWPM = (totalCharsTyped / 5) / mins;
+  const netWPM = Math.max(0, rawWPM - (wrongWords / mins));
+  const acc = totalCharsTyped > 0
+    ? Math.round((correctCharsTyped / totalCharsTyped) * 100)
+    : 100;
+  return { net: Math.round(netWPM), raw: Math.round(rawWPM), acc };
+}
+
+function updateLiveStats() {
+  if (!started) return;
+  const { net, raw, acc } = calcWPM();
+  wpmDisplay.textContent = net;
+  rawDisplay.textContent = raw;
+  accDisplay.textContent = acc + '%';
+}
+
+// ── Countdown ─────────────────────────────────────────────────
+function startCountdown() {
+  let remaining = totalTime;
+  updateTimerDisplay(remaining);
+  timerInterval = setInterval(() => {
+    remaining--;
+    updateTimerDisplay(remaining);
+    updateLiveStats();
+    if (remaining <= 0) { clearInterval(timerInterval); endTest(); }
+  }, 1000);
+}
+
+function updateTimerDisplay(t) {
+  timerDisplay.textContent = t;
+  const offset = CIRCUMFERENCE * (1 - t / totalTime);
+  timerRing.style.strokeDashoffset = offset;
+  timerRing.style.strokeDasharray = CIRCUMFERENCE;
+  const urgent = t <= 10;
+  timerRing.classList.toggle('urgent', urgent);
+  timerDisplay.style.color = urgent ? 'var(--accent2)' : 'var(--accent)';
+}
+
+// ── End test ──────────────────────────────────────────────────
+function endTest() {
+  finished = true;
+  const { net, raw, acc } = calcWPM();
+  document.getElementById('res-wpm').textContent = net;
+  document.getElementById('res-raw').textContent = raw;
+  document.getElementById('res-errs-inline').textContent = wrongWords;
+  document.getElementById('res-acc').textContent = acc + '%';
+  document.getElementById('res-correct').textContent = correctWords;
+  document.getElementById('res-errors').textContent = wrongWords;
+  document.getElementById('res-streak').textContent = bestStreak;
+  const msgs = [...RESULT_MESSAGES].reverse();
+  document.getElementById('res-msg').textContent =
+    (msgs.find(m => net >= m.min) || RESULT_MESSAGES[0]).msg;
+  document.getElementById('results-overlay').classList.add('show');
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function updateProgress() {
+  progressFill.style.width = Math.min((wordIndex / words.length) * 100, 100) + '%';
+}
+
+function buildStreakDots() {
+  streakDots.innerHTML = '';
+  for (let i = 0; i < MAX_DOTS; i++) {
+    const d = document.createElement('div');
+    d.className = 'streak-dot'; d.id = `dot-${i}`;
+    streakDots.appendChild(d);
+  }
+}
+function updateStreakDots() {
+  for (let i = 0; i < MAX_DOTS; i++)
+    document.getElementById(`dot-${i}`)?.classList.toggle('lit', i < currentStreak);
+}
+
+let lastQuoteIdx = -1;
+function rotateQuote() {
+  let idx;
+  do { idx = Math.floor(Math.random() * QUOTES.length); } while (idx === lastQuoteIdx);
+  lastQuoteIdx = idx;
+  const q = QUOTES[idx];
+  quoteBar.textContent = `${q.icon}  ${q.text}`;
+}
+
+// ── Controls ──────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-tab').forEach((b, i) =>
+    b.classList.toggle('active', ['words','sentences','numbers'][i] === m));
+  restartTest();
+}
+function setDiff(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent.toLowerCase() === d));
+  restartTest();
+}
+function setTime(t) { totalTime = t; restartTest(); }
+
+function updateTimeBtns() {
+  [30,60,120].forEach(t =>
+    document.getElementById(`btn-${t}`)?.classList.toggle('active-time', t === totalTime));
+}
+
+function restartTest() {
+  clearInterval(timerInterval);
+  document.getElementById('results-overlay').classList.remove('show');
+  wordContainer.style.transform = '';
+  init();
+}
+function closeResults() { restartTest(); }
+
+// ── Boot ──────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
